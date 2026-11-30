@@ -1,6 +1,6 @@
 import { App, getAllTags } from "obsidian";
 
-import type { RawEonicNote, EonicNote, EonicSchema } from "./types";
+import type { RawEonicNote, EonicNote } from "./types";
 
 function normalizeTag(tag: string): string {
   return "#" + tag.trim().replace(/^#+/, "").toLowerCase();
@@ -75,42 +75,65 @@ export function collectRawEonicNotes(
   return notes;
 }
 
+function resolveParent(app: App, raw: RawEonicNote): string | null {
+  const value = raw.frontmatter.parent;
+
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+
+  if (typeof value !== "string") {
+    console.warn(`Eonic Notes: Invalid parent property in "${raw.file.path}"`);
+    return null;
+  }
+
+  const trimmed = value.trim();
+
+  if (!trimmed) return null;
+
+  // Accept a single Obsidian Wikilink.
+  const match = /^\[\[([^\[\]]+)\]\]$/.exec(trimmed);
+
+  const linkContent = match?.[1];
+
+  if (!linkContent) {
+    console.warn(`Eonic Notes: Invalid parent Wikilink in "${raw.file.path}"`);
+    return null;
+  }
+
+  // Remove optional alias and heading references.
+  const linkpath = linkContent.split("|")[0]?.split("#")[0]?.trim();
+
+  if (!linkpath) return null;
+
+  const parentFile = app.metadataCache.getFirstLinkpathDest(
+    linkpath,
+    raw.file.path,
+  );
+
+  if (!parentFile) {
+    console.warn(
+      `Eonic Notes: Parent "${linkpath}" not found for "${raw.file.path}"`,
+    );
+    return null;
+  }
+
+  return parentFile.path;
+}
+
 // Interpret the raw notes using a discovered schema.
+
 export function normalizeEonicNotes(
+  app: App,
   rawNotes: RawEonicNote[],
-  schema: EonicSchema,
 ): EonicNote[] {
-  const titles = new Set(rawNotes.map((note) => note.title));
-
-  const notes: EonicNote[] = [];
-
-  for (const raw of rawNotes) {
+  return rawNotes.map((raw) => {
     const fm = raw.frontmatter;
-
-    const ancestors: string[] = [];
-
-    for (const key of schema.hierarchy) {
-      const value = fm[key];
-
-      if (
-        typeof value !== "string" ||
-        !titles.has(value) ||
-        value === raw.title
-      ) {
-        break;
-      }
-
-      ancestors.push(value);
-    }
-
-    if (ancestors.length >= schema.hierarchy.length) {
-      continue;
-    }
 
     const properties: Record<string, string> = Object.create(null);
 
-    for (const key of schema.optionalProperties) {
-      properties[key] = readText(fm[key]);
+    for (const [key, value] of Object.entries(fm)) {
+      properties[key] = readText(value);
     }
 
     const color =
@@ -118,22 +141,18 @@ export function normalizeEonicNotes(
         ? fm.color
         : "#80CFE8";
 
-    notes.push({
+    return {
       file: raw.file,
       title: raw.title,
       description: readText(fm.description),
 
-      ancestors,
-      level: ancestors.length,
+      parent: resolveParent(app, raw),
 
       duration: Math.max(0, readNumber(fm.duration, 0)),
-
       order: readNumber(fm.order, 1),
 
       color,
       properties,
-    });
-  }
-
-  return notes;
+    };
+  });
 }

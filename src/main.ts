@@ -189,8 +189,18 @@ export default class EonicNotesPlugin extends Plugin {
     );
   }
 
-  async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+  async loadSettings(): Promise<void> {
+    const saved = await this.loadData();
+
+    this.settings = {
+      tag: typeof saved?.tag === "string" ? saved.tag : DEFAULT_SETTINGS.tag,
+
+      optionalProperties: Array.isArray(saved?.optionalProperties)
+        ? saved.optionalProperties.filter(
+            (value: unknown): value is string => typeof value === "string",
+          )
+        : [...DEFAULT_SETTINGS.optionalProperties],
+    };
   }
 
   async saveSettings() {

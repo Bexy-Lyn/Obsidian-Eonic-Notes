@@ -1,15 +1,41 @@
-# Eonic Notes
+### Note hierarchy
 
-Never have hierarchical notes been easier to visualise (I think)! This not is made to visualise notes in an geological timeline, but I'm sure crearive people will be able to use it for other purposes as well.
+Eonic Notes automatically builds a hierarchy using the `parent` property of each note.
 
-## Usage
+The `parent` property must contain a single Obsidian Wikilink pointing to the direct parent note. Notes without a parent are treated as root notes.
 
-This plugin is based on YAML properties of notes to handle the relevant data. To make the creation of notes easier, the sidebar button creates notes with the needed props for you, according to what you set up in the settings. Changing the settings afterwards will not influence existing notes however, to allow for a more flexible usage within your vault.
+The `order` property determines the position of a note relative to its siblings.
 
-When you have your notes done, all left to do is to place a code block identified with 'eonic'.
+Example:
 
-There are several options to personalise the view:
+```yaml
+---
+tags:
+  - eonic
+parent: "[[Cenozoic]]"
+duration: 2.6
+order: 1
+color: "#36576a"
+description: ""
+---
+```
 
-- 'order'; value: 'desc' or 'asc'; default 'asc'
-- 'tag'; value: name of the tag you want to filter for
-- 'properties': value: array or list of the secondary columns of props to display, leave undevined to show all or set to '[]' to show none.
+### Column headings
+
+The number of hierarchy columns is determined automatically.
+
+Use the optional `columns` setting in an `eonic` code block to customize their headings:
+
+```eonic
+view: table
+order: asc
+columns:
+  - Eon
+  - Era
+  - Period
+  - Epoch
+```
+
+Missing headings default to "Level 1", "Level 2", etc. Excess headings are ignored.
+
+Column headings are purely visual and do not affect the note hierarchy.

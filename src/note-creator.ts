@@ -24,13 +24,7 @@ export class EonicNoteCreator {
       }
 
       // Hierarchy properties start empty.
-      for (const property of this.settings.hierarchy) {
-        const key = property.trim();
-
-        if (key && !(key in frontmatter)) {
-          frontmatter[key] = "";
-        }
-      }
+      frontmatter.parent = "";
 
       // Optional properties also start empty.
       for (const property of this.settings.optionalProperties) {

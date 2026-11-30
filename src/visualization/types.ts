@@ -4,6 +4,7 @@ export interface EonicBlockOptions {
   view: string;
   tag?: string;
   order: EonicSortOrder;
+  columns?: string[];
   properties?: string[];
   timeline?: EonicTimelineOptions;
 }
@@ -11,8 +12,9 @@ export interface EonicBlockOptions {
 export interface EonicNote {
   file: TFile;
   title: string;
-  ancestors: string[];
-  level: number;
+  description: string;
+
+  parent: string | null;
 
   duration: number;
   order: number;
@@ -26,21 +28,6 @@ export interface EonicNode {
   level: number;
   note?: EonicNote;
   children: EonicNode[];
-}
-
-export interface EonicNote {
-  file: TFile;
-  title: string;
-  description: string;
-
-  ancestors: string[];
-  level: number;
-
-  duration: number;
-  order: number;
-  color: string;
-
-  properties: Record<string, string>;
 }
 
 export type EonicSortOrder = "asc" | "desc";

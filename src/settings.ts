@@ -5,13 +5,11 @@ import { t } from "./i18n";
 
 export interface EonicNotesSettings {
   tag: string;
-  hierarchy: string[];
   optionalProperties: string[];
 }
 
 export const DEFAULT_SETTINGS: EonicNotesSettings = {
   tag: "#eonic",
-  hierarchy: ["Eon", "Era", "Period", "Epoch"],
   optionalProperties: [],
 };
 
@@ -45,12 +43,6 @@ export class EonicNotesSettingTab extends PluginSettingTab {
       .setClass("eonic-notes-tag-setting");
 
     this.renderArraySetting(
-      t("settings.hierarchy.name"),
-      t("settings.hierarchy.description"),
-      "hierarchy",
-    );
-
-    this.renderArraySetting(
       t("settings.optionalProperties.name"),
       t("settings.optionalProperties.description"),
       "optionalProperties",
@@ -60,7 +52,7 @@ export class EonicNotesSettingTab extends PluginSettingTab {
   private renderArraySetting(
     title: string,
     description: string,
-    key: "hierarchy" | "optionalProperties",
+    key: "optionalProperties",
   ): void {
     new Setting(this.containerEl)
       .setName(title)
@@ -128,7 +120,7 @@ export class EonicNotesSettingTab extends PluginSettingTab {
   }
 
   private async moveItem(
-    key: "hierarchy" | "optionalProperties",
+    key: "optionalProperties",
     index: number,
     direction: number,
   ): Promise<void> {

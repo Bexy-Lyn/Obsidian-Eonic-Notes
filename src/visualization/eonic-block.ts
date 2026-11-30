@@ -5,7 +5,7 @@ import type { EonicBlockOptions, EonicTimelineOptions } from "./types";
 import { collectRawEonicNotes, normalizeEonicNotes } from "./note-collector";
 
 import { detectSchema } from "./schema-detector";
-import { buildHierarchy } from "./hierarchy";
+import { buildHierarchy, getHierarchyDepth } from "./hierarchy";
 import { renderTable } from "./views/table-view";
 import { t } from "../i18n";
 
@@ -82,6 +82,17 @@ export class EonicBlock extends MarkdownRenderChild {
 
     const data = parsed ?? {};
 
+    if (
+      data.columns !== undefined &&
+      (!Array.isArray(data.columns) ||
+        !data.columns.every(
+          (value: unknown) =>
+            typeof value === "string" && value.trim().length > 0,
+        ))
+    ) {
+      throw new Error("Invalid columns");
+    }
+
     if (typeof data !== "object" || Array.isArray(data)) {
       throw new Error("Invalid options");
     }
@@ -118,6 +129,8 @@ export class EonicBlock extends MarkdownRenderChild {
       tag: data.tag,
       order: data.order ?? "asc",
 
+      columns: data.columns?.map((key: string) => key.trim()),
+
       properties: data.properties?.map((key: string) => key.trim()),
 
       timeline: this.parseTimeline(data.timeline),
@@ -136,7 +149,6 @@ export class EonicBlock extends MarkdownRenderChild {
       options = this.parseOptions();
     } catch {
       this.showMessage(t("visualization.invalidOptions"));
-
       return;
     }
 
@@ -147,30 +159,32 @@ export class EonicBlock extends MarkdownRenderChild {
 
     if (rawNotes.length === 0) {
       this.showMessage(t("visualization.noNotes"));
-
       return;
     }
 
-    // 2. Discover this visualization's schema.
+    // 2. Normalize notes and resolve parent links.
+    const notes = normalizeEonicNotes(this.app, rawNotes);
+
+    // 3. Build and sort the hierarchy.
+    const hierarchy = buildHierarchy(notes, options.order);
+
+    if (hierarchy.length === 0) {
+      this.showMessage(t("visualization.noNotes"));
+      return;
+    }
+
+    // 4. Determine the required hierarchy depth.
+    const depth = getHierarchyDepth(hierarchy);
+
+    // 5. Discover the visualization's schema.
     const schema = detectSchema(
       rawNotes,
-      settings.hierarchy,
+      depth,
+      options.columns,
       options.properties,
     );
 
-    // 3. Normalize the notes.
-    const notes = normalizeEonicNotes(rawNotes, schema);
-
-    if (notes.length === 0) {
-      this.showMessage(t("visualization.noNotes"));
-
-      return;
-    }
-
-    // 4. Build and sort the hierarchy.
-    const hierarchy = buildHierarchy(notes, options.order);
-
-    // 5. Render the selected visualization.
+    // 6. Render the selected visualization.
     switch (options.view) {
       case "table":
         this.cleanupView = renderTable(
