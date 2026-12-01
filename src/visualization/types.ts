@@ -7,6 +7,7 @@ export interface EonicBlockOptions {
   columns?: string[];
   properties?: string[];
   timeline?: EonicTimelineOptions;
+  events?: EonicEventOptions;
 }
 
 export interface EonicNote {
@@ -47,4 +48,16 @@ export interface EonicTimelineOptions {
   label: string;
   start: number;
   column: number;
+}
+
+export interface EonicEvent {
+  file: TFile;
+  title: string;
+  subtitle: string;
+  time: number;
+  icon?: string;
+}
+
+export interface EonicEventOptions {
+  label: string;
 }

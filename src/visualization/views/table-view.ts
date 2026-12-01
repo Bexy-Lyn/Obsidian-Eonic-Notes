@@ -1,7 +1,14 @@
 import type { App } from "obsidian";
 import { MarkdownRenderer, Component } from "obsidian";
+import { renderEvents } from "./event-view";
 
-import type { EonicNode, EonicSchema, EonicTimelineOptions } from "../types";
+import type {
+  EonicEvent,
+  EonicEventOptions,
+  EonicNode,
+  EonicSchema,
+  EonicTimelineOptions,
+} from "../types";
 
 import {
   calculateTimeline,
@@ -22,6 +29,8 @@ export function renderTable(
   roots: EonicNode[],
   schema: EonicSchema,
   timeline?: EonicTimelineOptions,
+  events: EonicEvent[] = [],
+  eventOptions?: EonicEventOptions,
 ): () => void {
   const { hierarchy, optionalProperties } = schema;
 
@@ -232,14 +241,65 @@ export function renderTable(
     renderNode(root);
   }
 
+  let cleanupEvents: (() => void) | undefined;
+
   if (timeline) {
     const intervals = calculateTimeline(leaves, timeline.start);
 
     insertTimelineCells(rows, intervals, timelineIndex);
+
+    // Only include events within the displayed time range.
+    const visibleEvents = events.filter((event) =>
+      intervals.some((interval) => {
+        const min = Math.min(interval.start, interval.end);
+        const max = Math.max(interval.start, interval.end);
+
+        return event.time >= min && event.time <= max;
+      }),
+    );
+
+    const firstRow = rows[0];
+
+    if (eventOptions && firstRow && visibleEvents.length > 0) {
+      // Insert the event column definition.
+      const eventColumn = createEl("col", {
+        cls: "eonic-notes-event-column",
+      });
+
+      colgroup.prepend(eventColumn);
+
+      // Insert the event column heading.
+      const eventHeader = createEl("th", {
+        cls: "eonic-notes-event-heading",
+        text: eventOptions.label,
+      });
+
+      headerRow.prepend(eventHeader);
+
+      // Insert one cell spanning all physical rows.
+      const eventCell = createEl("td", {
+        cls: "eonic-notes-event-cell",
+      });
+
+      eventCell.rowSpan = rows.length;
+
+      firstRow.prepend(eventCell);
+
+      // Render visible events.
+      cleanupEvents = renderEvents(
+        app,
+        eventCell,
+        rows,
+        intervals,
+        visibleEvents,
+      );
+    }
   }
+
   const cleanupAdaptiveLabels = observeAdaptiveLabels(table, wrapper);
 
   return () => {
+    cleanupEvents?.();
     cleanupAdaptiveLabels();
     markdownComponent.unload();
   };

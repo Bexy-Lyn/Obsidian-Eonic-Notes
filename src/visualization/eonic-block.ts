@@ -7,6 +7,9 @@ import { collectRawEonicNotes, normalizeEonicNotes } from "./note-collector";
 import { detectSchema } from "./schema-detector";
 import { buildHierarchy, getHierarchyDepth } from "./hierarchy";
 import { renderTable } from "./views/table-view";
+import { isEventNote, normalizeEonicEvents } from "./event-collector";
+
+import type { EonicEventOptions } from "./types";
 import { t } from "../i18n";
 
 export class EonicBlock extends MarkdownRenderChild {
@@ -39,6 +42,26 @@ export class EonicBlock extends MarkdownRenderChild {
   onunload(): void {
     this.cleanupView?.();
     this.cleanupView = undefined;
+  }
+
+  private parseEvents(value: unknown): EonicEventOptions | undefined {
+    if (value === undefined) {
+      return undefined;
+    }
+
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      throw new Error("Invalid events options");
+    }
+
+    const data = value as Record<string, unknown>;
+
+    const label = data.label ?? "Events";
+
+    if (typeof label !== "string") {
+      throw new Error("Invalid events label");
+    }
+
+    return { label };
   }
 
   private parseTimeline(value: unknown): EonicTimelineOptions | undefined {
@@ -132,7 +155,7 @@ export class EonicBlock extends MarkdownRenderChild {
       columns: data.columns?.map((key: string) => key.trim()),
 
       properties: data.properties?.map((key: string) => key.trim()),
-
+      events: this.parseEvents(data.events),
       timeline: this.parseTimeline(data.timeline),
     };
   }
@@ -163,7 +186,14 @@ export class EonicBlock extends MarkdownRenderChild {
     }
 
     // 2. Normalize notes and resolve parent links.
-    const notes = normalizeEonicNotes(this.app, rawNotes);
+
+    const rawEvents = rawNotes.filter(isEventNote);
+
+    const rawPeriods = rawNotes.filter((note) => !isEventNote(note));
+
+    const events = normalizeEonicEvents(rawEvents);
+
+    const notes = normalizeEonicNotes(this.app, rawPeriods);
 
     // 3. Build and sort the hierarchy.
     const hierarchy = buildHierarchy(notes, options.order);
@@ -193,6 +223,8 @@ export class EonicBlock extends MarkdownRenderChild {
           hierarchy,
           schema,
           options.timeline,
+          events,
+          options.events,
         );
 
         break;
