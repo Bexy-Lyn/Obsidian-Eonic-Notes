@@ -377,3 +377,61 @@
 .eonic-notes-table > tbody > tr:last-child td:last-child {
   border-bottom-right-radius: 2rem;
 }
+
+/* ────────────────────────────────── */
+/* Markdown content in secondary cells */
+/* ────────────────────────────────── */
+
+.eonic-markdown-content {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.eonic-markdown-content > :first-child {
+  margin-top: 0;
+}
+
+.eonic-markdown-content > :last-child {
+  margin-bottom: 0;
+}
+
+.eonic-markdown-content p {
+  margin-block: 0;
+}
+
+.eonic-markdown-content p + p {
+  margin-top: 0.5em;
+}
+
+/* Images and SVG illustrations */
+
+.eonic-markdown-content img,
+.eonic-markdown-content svg {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+/* Obsidian internal image embeds */
+
+.eonic-markdown-content .image-embed {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+/* Prevent oversized embed containers */
+
+.eonic-markdown-content .internal-embed {
+  max-width: 100%;
+}
+
+/* Lists */
+
+.eonic-markdown-content ul,
+.eonic-markdown-content ol {
+  margin-block: 0.25em;
+  padding-inline-start: 1.5em;
+}

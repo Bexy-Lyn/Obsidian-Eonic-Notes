@@ -1,4 +1,5 @@
 import type { App } from "obsidian";
+import { MarkdownRenderer, Component } from "obsidian";
 
 import type { EonicNode, EonicSchema, EonicTimelineOptions } from "../types";
 
@@ -25,6 +26,9 @@ export function renderTable(
   const { hierarchy, optionalProperties } = schema;
 
   const columnCount = hierarchy.length + optionalProperties.length;
+
+  const markdownComponent = new Component();
+  markdownComponent.load();
 
   const timelineIndex = timeline
     ? resolveTimelineColumn(timeline, columnCount)
@@ -198,15 +202,26 @@ export function renderTable(
 
       // Optional properties inherit the row's color.
 
+      // Optional properties inherit the row's color.
+
       optionalProperties.forEach((property, index) => {
         const propertyCell = row.createEl("td", {
-          text: node.note?.properties[property] ?? "",
           cls: "eonic-notes-property-cell",
         });
 
         propertyCell.dataset.column = String(hierarchy.length + index);
 
         propertyCell.style.backgroundColor = continuationColor;
+
+        if (node.note) {
+          renderMarkdownCell(
+            app,
+            propertyCell,
+            node.note.properties[property] ?? "",
+            node.note.file.path,
+            markdownComponent,
+          );
+        }
       });
 
       rowIndex++;
@@ -222,6 +237,36 @@ export function renderTable(
 
     insertTimelineCells(rows, intervals, timelineIndex);
   }
+  const cleanupAdaptiveLabels = observeAdaptiveLabels(table, wrapper);
 
-  return observeAdaptiveLabels(table, wrapper);
+  return () => {
+    cleanupAdaptiveLabels();
+    markdownComponent.unload();
+  };
+}
+
+function renderMarkdownCell(
+  app: App,
+  container: HTMLElement,
+  content: string,
+  sourcePath: string,
+  component: Component,
+): void {
+  if (!content.trim()) return;
+
+  const markdownEl = container.createDiv({
+    cls: "eonic-markdown-content",
+  });
+
+  void MarkdownRenderer.render(
+    app,
+    content,
+    markdownEl,
+    sourcePath,
+    component,
+  ).catch((error: unknown) => {
+    console.error("Eonic Notes: Markdown rendering failed", error);
+
+    markdownEl.setText(content);
+  });
 }
